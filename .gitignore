@@ -1,5 +1,5 @@
 # ============================================
-# Secrets & credentials 
+# Secrets & credentials
 # ============================================
 .env
 .env.*
@@ -21,33 +21,45 @@ aws-credentials*
 !example.tfvars
 
 # ============================================
-# AWS CDK
+# AWS Amplify Gen 2 & Next.js
+# ============================================
+.amplify/
+amplify_outputs.json
+amplifyconfiguration.json
+.next/
+out/
+next-env.d.ts
+
+# ============================================
+# Java, Maven, Quarkus & GraalVM Native
+# ============================================
+backend/target/
+target/
+backend/.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+*-runner
+
+# ============================================
+# AWS CDK / SAM / Serverless / Terraform
 # ============================================
 cdk.out/
 .cdk.staging/
-# Note: cdk.context.json is usually meant to be committed. Uncomment to ignore.
-# cdk.context.json
-
-# ============================================
-# AWS SAM
-# ============================================
 .aws-sam/
 samconfig.toml.bak
 packaged.yaml
 packaged.yml
-
-# ============================================
-# Serverless Framework
-# ============================================
 .serverless/
 .webpack/
 .esbuild/
 .dynamodb/
 .build/
-
-# ============================================
-# Terraform
-# ============================================
 .terraform/
 *.tfstate
 *.tfstate.*
@@ -59,19 +71,15 @@ override.tf.json
 *_override.tf.json
 *.tfplan
 tfplan
-# Note: commit .terraform.lock.hcl so provider versions stay consistent
 
 # ============================================
 # Lambda / build artifacts
 # ============================================
 *.zip
-*.jar
-*.war
 lambda_build/
 layer/
 dist/
 build/
-out/
 
 # ============================================
 # Node.js
@@ -86,7 +94,7 @@ yarn-error.log*
 coverage/
 
 # ============================================
-# Python
+# Python (Load testing / helper scripts)
 # ============================================
 __pycache__/
 *.py[cod]
@@ -123,7 +131,9 @@ temp/
 # IDEs & editors
 # ============================================
 .idea/
-.vscode/
+*.iml
+.vscode/*
+!.vscode/extensions.json
 *.swp
 *.swo
 *~
