@@ -1,0 +1,136 @@
+# ============================================
+# Secrets & credentials 
+# ============================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+secrets.*
+*secret*.json
+credentials
+credentials.json
+.aws/
+aws-credentials*
+*.tfvars
+*.tfvars.json
+!example.tfvars
+
+# ============================================
+# AWS CDK
+# ============================================
+cdk.out/
+.cdk.staging/
+# Note: cdk.context.json is usually meant to be committed. Uncomment to ignore.
+# cdk.context.json
+
+# ============================================
+# AWS SAM
+# ============================================
+.aws-sam/
+samconfig.toml.bak
+packaged.yaml
+packaged.yml
+
+# ============================================
+# Serverless Framework
+# ============================================
+.serverless/
+.webpack/
+.esbuild/
+.dynamodb/
+.build/
+
+# ============================================
+# Terraform
+# ============================================
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfplan
+tfplan
+# Note: commit .terraform.lock.hcl so provider versions stay consistent
+
+# ============================================
+# Lambda / build artifacts
+# ============================================
+*.zip
+*.jar
+*.war
+lambda_build/
+layer/
+dist/
+build/
+out/
+
+# ============================================
+# Node.js
+# ============================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm/
+.yarn/cache/
+*.tsbuildinfo
+coverage/
+
+# ============================================
+# Python
+# ============================================
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+htmlcov/
+
+# ============================================
+# Local testing / emulation
+# ============================================
+.localstack/
+localstack-data/
+volume/
+.sam-local/
+event.local.json
+
+# ============================================
+# Logs & temp files
+# ============================================
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+
+# ============================================
+# IDEs & editors
+# ============================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.history/
+
+# ============================================
+# OS files
+# ============================================
+.DS_Store
+Thumbs.db
