@@ -1,15 +1,41 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 
-/*== STEP 1 ===============================================================
-The section below creates a Todo database table with a "content" field. Try
-adding a new "isDone" field as a boolean. The authorization rule below
-specifies that any unauthenticated user can "create", "read", "update", 
-and "delete" any "Todo" records.
-=========================================================================*/
+/* ============================================================================
+ * HookPulse real backend schema.
+ *
+ * Two models replace the old placeholder `Todo`:
+ *   - Endpoint: a destination webhook target with its own circuit breaker state.
+ *   - WebhookEvent: a signed outbound delivery with its attempt timeline.
+ *
+ * Authorization uses `allow.guest()` (unauthenticated identity pool access) so
+ * the dashboard works immediately for hackathon demo purposes. Swap to
+ * `allow.owner()` / `allow.authenticated()` for a production deployment.
+ * ==========================================================================*/
 const schema = a.schema({
-  Todo: a
+  Endpoint: a
     .model({
-      content: a.string(),
+      name: a.string().required(),
+      targetUrl: a.string().required(),
+      signingSecret: a.string().required(),
+      circuitState: a.enum(['CLOSED', 'HALF_OPEN', 'OPEN']),
+      failureCount: a.integer().required(),
+      lastFailureAt: a.datetime(),
+      isActive: a.boolean().required(),
+    })
+    .authorization((allow) => [allow.guest()]),
+
+  WebhookEvent: a
+    .model({
+      endpointId: a.string().required(),
+      eventType: a.string().required(),
+      payload: a.json(),
+      signature: a.string(),
+      status: a.enum(['QUEUED', 'RETRYING', 'DEAD', 'DELIVERED']),
+      attemptCount: a.integer().required(),
+      httpStatus: a.integer(),
+      responseBody: a.string(),
+      latencyMs: a.integer(),
+      timeline: a.json(),
     })
     .authorization((allow) => [allow.guest()]),
 });
@@ -22,32 +48,3 @@ export const data = defineData({
     defaultAuthorizationMode: 'identityPool',
   },
 });
-
-/*== STEP 2 ===============================================================
-Go to your frontend source code. From your client-side code, generate a
-Data client to make CRUDL requests to your table. (THIS SNIPPET WILL ONLY
-WORK IN THE FRONTEND CODE FILE.)
-
-Using JavaScript or Next.js React Server Components, Middleware, Server 
-Actions or Pages Router? Review how to generate Data clients for those use
-cases: https://docs.amplify.aws/gen2/build-a-backend/data/connect-to-API/
-=========================================================================*/
-
-/*
-"use client"
-import { generateClient } from "aws-amplify/data";
-import type { Schema } from "@/amplify/data/resource";
-
-const client = generateClient<Schema>() // use this Data client for CRUDL requests
-*/
-
-/*== STEP 3 ===============================================================
-Fetch records from the database and use them in your frontend component.
-(THIS SNIPPET WILL ONLY WORK IN THE FRONTEND CODE FILE.)
-=========================================================================*/
-
-/* For example, in a React component, you can use this snippet in your
-  function's RETURN statement */
-// const { data: todos } = await client.models.Todo.list()
-
-// return <ul>{todos.map(todo => <li key={todo.id}>{todo.content}</li>)}</ul>

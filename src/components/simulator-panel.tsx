@@ -43,14 +43,14 @@ export function SimulatorPanel() {
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="rounded-xl border border-line bg-paper p-4">
           <p className="text-xs text-mist">Mock target</p>
-          <p className="mt-2 font-mono text-sm">https://hookpulse.local/sim/target</p>
+          <p className="mt-2 font-mono text-sm">/api/v1/simulator/target</p>
           <p className="mt-4 text-xs text-mist">Latest response</p>
           <pre className="mt-2 overflow-x-auto rounded-md bg-background p-3 font-mono text-xs leading-5">
             {`HTTP ${current.httpStatus}\n${current.body}`}
           </pre>
           <button
             type="button"
-            onClick={fireProbe}
+            onClick={() => void fireProbe()}
             className="mt-4 rounded-md bg-amber px-4 py-2 text-sm font-medium text-ink"
           >
             Fire probe

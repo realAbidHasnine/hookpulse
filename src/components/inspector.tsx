@@ -56,9 +56,9 @@ export function Inspector() {
 
       <form
         className="flex flex-col gap-3 rounded-xl border border-line bg-paper p-4 sm:flex-row sm:items-end"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
-          const id = sendTest({ eventType, endpointId });
+          const id = await sendTest({ eventType, endpointId });
           setFilter("all");
           setSelectedId(id);
         }}
@@ -161,7 +161,7 @@ export function Inspector() {
               endpointName={
                 endpointById(endpoints, selected.endpointId)?.name ?? selected.endpointId
               }
-              onReplay={() => replay(selected.id)}
+              onReplay={() => void replay(selected.id)}
             />
           ) : (
             <p className="text-sm text-mist">Select a delivery.</p>

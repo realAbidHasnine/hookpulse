@@ -53,7 +53,7 @@ export function EndpointsBoard() {
               <button
                 type="button"
                 disabled={endpoint.circuit === "closed"}
-                onClick={() => resetCircuit(endpoint.id)}
+                onClick={() => void resetCircuit(endpoint.id)}
                 className="mt-auto rounded-md border border-line px-3 py-2 text-sm disabled:cursor-not-allowed disabled:text-mist"
               >
                 Close circuit

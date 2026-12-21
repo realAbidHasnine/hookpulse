@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
           <p className="mt-auto hidden px-3 pt-8 text-xs leading-5 text-mist md:block">
-            Local studio. Deliveries stay in this browser until the gateway API is wired.
+            Backed by AWS Amplify. Deliveries persist to AppSync and dispatch through the gateway API.
           </p>
         </nav>
         <main className="flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
