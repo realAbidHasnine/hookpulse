@@ -58,12 +58,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
-          <p className="mt-auto hidden px-3 pt-8 text-xs leading-5 text-mist md:block">
-            Backed by AWS Amplify. Deliveries persist to AppSync and dispatch through the gateway API.
-          </p>
         </nav>
         <main className="flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>
+      <footer className="border-t border-line px-4 py-3 text-xs leading-5 text-mist md:px-6">
+        Backed by AWS Amplify. Deliveries persist to AppSync and dispatch through the gateway API.
+      </footer>
     </div>
   );
 }
