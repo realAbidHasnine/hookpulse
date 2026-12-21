@@ -34,7 +34,7 @@ next-env.d.ts
 # Java, Maven, Quarkus & GraalVM Native
 # ============================================
 backend/target/
-target/
+/target/
 backend/.mvn/wrapper/maven-wrapper.jar
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
