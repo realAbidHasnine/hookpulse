@@ -26,7 +26,6 @@ export type Endpoint = {
   id: string;
   name: string;
   url: string;
-  signingSecret: string;
   circuit: CircuitState;
   failures: number;
   threshold: number;
@@ -82,34 +81,6 @@ export const MAX_ATTEMPTS = 5;
 
 /** How long an open circuit stays open before allowing a half-open probe (ms). */
 export const COOLDOWN_MS = 10_000;
-
-// Amplify stores enum values as UPPERCASE; the UI uses lowercase. These maps
-// bridge the two without leaking the storage representation into components.
-export const CIRCUIT_STATE_TO_MODEL = {
-  closed: "CLOSED",
-  "half-open": "HALF_OPEN",
-  open: "OPEN",
-} as const;
-
-export const CIRCUIT_STATE_FROM_MODEL: Record<string, CircuitState> = {
-  CLOSED: "closed",
-  HALF_OPEN: "half-open",
-  OPEN: "open",
-};
-
-export const DELIVERY_STATUS_TO_MODEL = {
-  queued: "QUEUED",
-  retrying: "RETRYING",
-  dead: "DEAD",
-  delivered: "DELIVERED",
-} as const;
-
-export const DELIVERY_STATUS_FROM_MODEL: Record<string, DeliveryStatus> = {
-  QUEUED: "queued",
-  RETRYING: "retrying",
-  DEAD: "dead",
-  DELIVERED: "delivered",
-};
 
 export function endpointById(endpoints: Endpoint[], id: string) {
   return endpoints.find((endpoint) => endpoint.id === id);

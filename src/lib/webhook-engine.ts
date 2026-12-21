@@ -9,14 +9,18 @@ import {
   type TimelineEntry,
 } from "@/lib/studio-data";
 
-const TIMEOUT_MS = 5_000;
+export type DispatchEndpoint = Endpoint & {
+  signingSecret: string;
+  target_url: string;
+};
 
 export type DispatchInput = {
-  endpoint: Endpoint;
+  endpoint: DispatchEndpoint;
   eventType: string;
   payload: Record<string, string | number>;
   attempt: number;
-  origin: string;
+  target: URL;
+  signal: AbortSignal;
 };
 
 export type DispatchResult = {
@@ -38,19 +42,24 @@ function sign(secret: string, body: string): string {
   return `t=${timestamp},v1=${signature}`;
 }
 
-function resolveTargetUrl(targetUrl: string, origin: string): string {
-  if (/^https?:\/\//i.test(targetUrl)) {
-    return targetUrl;
-  }
-  try {
-    return new URL(targetUrl, origin).toString();
-  } catch {
-    return targetUrl;
-  }
+function withoutSecret(
+  endpoint: DispatchEndpoint,
+  patch: Pick<Endpoint, "circuit" | "failures" | "lastFailureAt">,
+): Endpoint {
+  return {
+    id: endpoint.id,
+    name: endpoint.name,
+    url: endpoint.url,
+    circuit: patch.circuit,
+    failures: patch.failures,
+    threshold: endpoint.threshold,
+    lastFailureAt: patch.lastFailureAt,
+    isActive: endpoint.isActive,
+  };
 }
 
 export async function dispatch(input: DispatchInput): Promise<DispatchResult> {
-  const { endpoint, eventType, payload, attempt, origin } = input;
+  const { endpoint, eventType, payload, attempt, target, signal } = input;
   const body = JSON.stringify({ eventType, payload });
   const signature = sign(endpoint.signingSecret, body);
 
@@ -71,7 +80,11 @@ export async function dispatch(input: DispatchInput): Promise<DispatchResult> {
         latencyMs: null,
         responseBody: null,
         timeline: [{ label: "Circuit open — delivery held", httpStatus: null }],
-        endpoint: { ...endpoint, circuit },
+        endpoint: withoutSecret(endpoint, {
+          circuit,
+          failures: endpoint.failures,
+          lastFailureAt: endpoint.lastFailureAt,
+        }),
       };
     }
     circuit = "half-open";
@@ -86,9 +99,7 @@ export async function dispatch(input: DispatchInput): Promise<DispatchResult> {
   let succeeded = false;
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const response = await fetch(resolveTargetUrl(endpoint.url, origin), {
+    const response = await fetch(target, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -97,9 +108,8 @@ export async function dispatch(input: DispatchInput): Promise<DispatchResult> {
         "x-hookpulse-event": eventType,
       },
       body,
-      signal: controller.signal,
+      signal,
     });
-    clearTimeout(timer);
     latencyMs = Date.now() - startedAt;
     httpStatus = response.status;
     responseBody = await response.text();
@@ -130,12 +140,11 @@ export async function dispatch(input: DispatchInput): Promise<DispatchResult> {
     }
   }
 
-  const updatedEndpoint: Endpoint = {
-    ...endpoint,
+  const updatedEndpoint = withoutSecret(endpoint, {
     circuit,
     failures,
     lastFailureAt,
-  };
+  });
 
   const status: DeliveryStatus = succeeded
     ? "delivered"

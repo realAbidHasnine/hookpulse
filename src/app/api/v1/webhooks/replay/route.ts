@@ -1,58 +1,78 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { dispatch } from "@/lib/webhook-engine";
-import type { Endpoint } from "@/lib/studio-data";
+import {
+  getEndpoint,
+  getEvent,
+  saveEndpointState,
+  toDispatchEndpoint,
+  updateEvent,
+} from "@/lib/hookpulse-store";
 
-type ReplayEvent = {
-  id: string;
-  eventType: string;
-  payload: Record<string, string | number>;
-  attempt: number;
-};
+const DELIVERY_TIMEOUT_MS = 5_000;
 
 export async function POST(request: NextRequest) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DELIVERY_TIMEOUT_MS);
   try {
     const body = await request.json();
-    const { event, endpoint } = body as {
-      event?: ReplayEvent;
-      endpoint?: Endpoint;
-    };
+    const id = (body as { id?: string }).id;
+    if (!id) {
+      return NextResponse.json({ error: "id is required" }, { status: 400 });
+    }
 
-    if (!event || !endpoint) {
+    const current = await getEvent(id);
+    if (!current) {
+      return NextResponse.json({ error: "event not found" }, { status: 404 });
+    }
+    if (current.status !== "dead" && current.status !== "retrying") {
       return NextResponse.json(
-        { error: "event and endpoint are required" },
-        { status: 400 },
+        { error: "only dead or retrying events can be replayed" },
+        { status: 409 },
       );
     }
 
-    const attempt = event.attempt + 1;
+    const row = await getEndpoint(current.endpointId);
+    if (!row) {
+      return NextResponse.json({ error: "endpoint not found" }, { status: 404 });
+    }
+
+    const endpoint = toDispatchEndpoint(row);
+    const target = new URL(endpoint.target_url, request.url);
     const result = await dispatch({
       endpoint,
-      eventType: event.eventType,
-      payload: event.payload,
-      attempt,
-      origin: request.nextUrl.origin,
+      eventType: current.eventType,
+      payload: current.payload,
+      attempt: current.attempt + 1,
+      target,
+      signal: controller.signal,
+    });
+
+    const timeline = [
+      ...current.timeline,
+      { label: "Replay queued", httpStatus: null as number | null },
+      ...result.timeline,
+    ];
+    const savedEndpoint = await saveEndpointState(row.id, result.endpoint);
+    const event = await updateEvent(current.id, {
+      signature: result.signature,
+      status: result.status,
+      attempt: result.attempt,
+      httpStatus: result.httpStatus,
+      responseBody: result.responseBody,
+      latencyMs: result.latencyMs,
+      timeline,
     });
 
     return NextResponse.json({
-      event: {
-        id: event.id,
-        eventType: event.eventType,
-        endpointId: endpoint.id,
-        payload: event.payload,
-        signature: result.signature,
-        status: result.status,
-        attempt: result.attempt,
-        httpStatus: result.httpStatus,
-        latencyMs: result.latencyMs,
-        responseBody: result.responseBody,
-        timeline: result.timeline,
-      },
-      endpoint: result.endpoint,
+      event: event ?? { ...current, ...result, timeline },
+      endpoint: savedEndpoint ?? result.endpoint,
     });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "replay failed" },
       { status: 500 },
     );
+  } finally {
+    clearTimeout(timer);
   }
 }
