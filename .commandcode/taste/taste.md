@@ -1,2 +1,2 @@
 - Keeps AWS Lambda functions at or below 512 MB MemorySize — the AWS account has a hard 512 MB limit in ap-southeast-1. Do not remove the `CapLambdaMemory` CDK IAspect in `amplify/backend.ts`. Confidence: 0.9
-- Prefers building natively on Next.js 16 (App Router) + TypeScript + AWS Amplify Gen 2. Confidence: 0.7
+- Prefers building natively on Next.js 16 (App Router) + TypeScript + AWS Amplify, and wants the backend on Amplify Gen 3 rather than Gen 2. Confidence: 0.8

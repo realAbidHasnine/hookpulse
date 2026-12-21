@@ -1,0 +1,20 @@
+{
+  "name": "hookpulse-gen3",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "hookpulse-gen3",
+      "emailAndPassword": {
+        "enabled": true
+      }
+    }
+  }
+}
