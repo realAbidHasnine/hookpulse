@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { adminClient } from "@/lib/backend-admin";
+import { getServerUser } from "@/lib/server-auth";
 import type { SimulatorMode } from "@/lib/studio-data";
 
 const MODES = new Set<SimulatorMode>(["healthy", "flaky", "down"]);
@@ -18,6 +19,10 @@ async function readMode(): Promise<SimulatorMode> {
 
 export async function GET() {
   try {
+    const user = await getServerUser();
+    if (!user) {
+      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    }
     return NextResponse.json({ mode: await readMode() });
   } catch (error) {
     return NextResponse.json(
@@ -29,6 +34,10 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getServerUser();
+    if (!user) {
+      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    }
     const body = await request.json();
     const mode = body?.mode as SimulatorMode | undefined;
     if (!mode || !MODES.has(mode)) {

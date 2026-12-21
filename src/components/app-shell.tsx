@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SIMULATOR_MODES } from "@/lib/studio-data";
+import { useAuth } from "@/components/auth-provider";
 import { useStudio } from "@/components/studio-provider";
 
 const NAV = [
@@ -15,6 +16,7 @@ const NAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { mode } = useStudio();
+  const { user, signOut } = useAuth();
   const target = SIMULATOR_MODES.find((item) => item.id === mode);
 
   return (
@@ -28,15 +30,24 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="text-sm font-semibold tracking-[0.18em]">HOOKPULSE</span>
         </Link>
         <div className="flex items-center gap-2 text-xs">
-          <span className="hidden rounded-full border border-line px-2.5 py-1 text-mist sm:inline">
-            sandbox
-          </span>
           <Link
             href="/simulator"
             className="rounded-full border border-line px-2.5 py-1 font-mono text-amber"
           >
             target {target?.code}
           </Link>
+          {user?.email ? (
+            <span className="hidden rounded-full border border-line px-2.5 py-1 text-mist sm:inline">
+              {user.email}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="rounded-full border border-line px-2.5 py-1 text-foreground transition hover:bg-paper-2"
+          >
+            Sign out
+          </button>
         </div>
       </header>
       <div className="flex flex-1 flex-col md:flex-row">
@@ -62,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>
       <footer className="border-t border-line px-4 py-3 text-xs leading-5 text-mist md:px-6">
-        Backed by AWS Amplify. Deliveries persist to AppSync and dispatch through the gateway API.
+        Backed by AWS Amplify Gen 3. Deliveries persist to Postgres and dispatch through the gateway API.
       </footer>
     </div>
   );

@@ -91,22 +91,60 @@ export function toDelivery(row: EventRow): Delivery {
   };
 }
 
-export async function listEndpoints(): Promise<Endpoint[]> {
-  const data = await rows<EndpointRow>(
+const STARTER_ENDPOINTS = [
+  {
+    name: "Payments",
+    target_url: "/api/v1/simulator/target",
+    signing_secret: "hookpulse-payments-secret",
+  },
+  {
+    name: "CRM",
+    target_url: "/api/v1/simulator/target",
+    signing_secret: "hookpulse-crm-secret",
+  },
+  {
+    name: "Ledger",
+    target_url: "/api/v1/simulator/target",
+    signing_secret: "hookpulse-ledger-secret",
+  },
+];
+
+export async function listEndpoints(ownerId: string): Promise<Endpoint[]> {
+  const existing = await rows<EndpointRow>(
     adminClient()
       .from("endpoint")
       .select(ENDPOINT_PUBLIC_COLUMNS)
+      .eq("owner_id", ownerId)
       .order("created_at", { ascending: true }),
   );
-  return data.map(toEndpoint);
+  if (existing.length > 0) {
+    return existing.map(toEndpoint);
+  }
+
+  const seeded = await rows<EndpointRow>(
+    adminClient()
+      .from("endpoint")
+      .insert(
+        STARTER_ENDPOINTS.map((item) => ({
+          owner_id: ownerId,
+          ...item,
+        })),
+      )
+      .select(ENDPOINT_PUBLIC_COLUMNS),
+  );
+  return seeded.map(toEndpoint);
 }
 
-export async function getEndpoint(id: string): Promise<EndpointRow | null> {
+export async function getEndpoint(
+  id: string,
+  ownerId: string,
+): Promise<EndpointRow | null> {
   const data = await rows<EndpointRow>(
     adminClient()
       .from("endpoint")
       .select(ENDPOINT_SECRET_COLUMNS)
       .eq("id", id)
+      .eq("owner_id", ownerId)
       .limit(1),
   );
   return data[0] ?? null;
@@ -114,6 +152,7 @@ export async function getEndpoint(id: string): Promise<EndpointRow | null> {
 
 export async function saveEndpointState(
   id: string,
+  ownerId: string,
   state: Pick<Endpoint, "circuit" | "failures" | "lastFailureAt">,
 ): Promise<Endpoint | null> {
   const data = await rows<EndpointRow>(
@@ -125,37 +164,51 @@ export async function saveEndpointState(
         last_failure_at: state.lastFailureAt,
       })
       .eq("id", id)
+      .eq("owner_id", ownerId)
       .select(ENDPOINT_PUBLIC_COLUMNS),
   );
   return data[0] ? toEndpoint(data[0]) : null;
 }
 
-export async function resetEndpoint(id: string): Promise<Endpoint | null> {
-  return saveEndpointState(id, {
+export async function resetEndpoint(
+  id: string,
+  ownerId: string,
+): Promise<Endpoint | null> {
+  return saveEndpointState(id, ownerId, {
     circuit: "closed",
     failures: 0,
     lastFailureAt: null,
   });
 }
 
-export async function listEvents(): Promise<Delivery[]> {
+export async function listEvents(ownerId: string): Promise<Delivery[]> {
   const data = await rows<EventRow>(
     adminClient()
       .from("webhook_event")
       .select(EVENT_COLUMNS)
+      .eq("owner_id", ownerId)
       .order("created_at", { ascending: false }),
   );
   return data.map(toDelivery);
 }
 
-export async function getEvent(id: string): Promise<Delivery | null> {
+export async function getEvent(
+  id: string,
+  ownerId: string,
+): Promise<Delivery | null> {
   const data = await rows<EventRow>(
-    adminClient().from("webhook_event").select(EVENT_COLUMNS).eq("id", id).limit(1),
+    adminClient()
+      .from("webhook_event")
+      .select(EVENT_COLUMNS)
+      .eq("id", id)
+      .eq("owner_id", ownerId)
+      .limit(1),
   );
   return data[0] ? toDelivery(data[0]) : null;
 }
 
 export async function insertEvent(input: {
+  ownerId: string;
   endpointId: string;
   eventType: string;
   payload: Record<string, string | number>;
@@ -171,7 +224,7 @@ export async function insertEvent(input: {
     adminClient()
       .from("webhook_event")
       .insert({
-        owner_id: "demo",
+        owner_id: input.ownerId,
         endpoint_id: input.endpointId,
         event_type: input.eventType,
         payload: input.payload,
@@ -192,6 +245,7 @@ export async function insertEvent(input: {
 
 export async function updateEvent(
   id: string,
+  ownerId: string,
   input: {
     signature: string;
     status: Delivery["status"];
@@ -215,6 +269,7 @@ export async function updateEvent(
         timeline: input.timeline,
       })
       .eq("id", id)
+      .eq("owner_id", ownerId)
       .select(EVENT_COLUMNS),
   );
   return data[0] ? toDelivery(data[0]) : null;
