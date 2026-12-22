@@ -6,9 +6,9 @@
   --paper: #0d0d0d;
   --paper-2: #1a1a1a;
   --line: rgba(255, 255, 255, 0.14);
-  --amber: #ffffff;
-  --foam: #ffffff;
-  --heat: #ffffff;
+  --amber: #f59e0b;
+  --foam: #34d399;
+  --heat: #f87171;
   --mist: #a3a3a3;
   --ink: #000000;
 }
@@ -28,6 +28,13 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 body {
   background:
     radial-gradient(ellipse 70% 40% at 0% -10%, rgba(255, 255, 255, 0.06), transparent 55%),
@@ -38,4 +45,9 @@ body {
 
 select {
   color-scheme: dark;
+}
+
+option {
+  background-color: #0d0d0d;
+  color: #ffffff;
 }

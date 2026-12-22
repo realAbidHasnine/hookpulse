@@ -8,7 +8,7 @@ import { StudioProvider } from "@/components/studio-provider";
 type Mode = "sign-in" | "sign-up";
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { status, signIn, signUp } = useAuth();
+  const { status, configured, signIn, signUp } = useAuth();
   const [mode, setMode] = useState<Mode>("sign-in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -20,7 +20,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (status === "authenticated") {
     return (
       <StudioProvider>
-        <Suspense fallback={<div className="min-h-full" />}>
+        <Suspense fallback={<div className="min-h-dvh" />}>
           <AppShell>{children}</AppShell>
         </Suspense>
       </StudioProvider>
@@ -29,6 +29,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!configured) {
+      setError(
+        "Amplify Gen 3 backend environment variables are missing. Start locally with 'aws amplifygen3 local run' or deploy with Amplify Gen 3.",
+      );
+      return;
+    }
     setError(null);
     setNotice(null);
     setSubmitting(true);
@@ -57,16 +63,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-full flex flex-col justify-between">
-      <header className="flex items-center justify-between border-b border-line px-4 py-3 md:px-6">
-        <div className="flex items-center gap-3">
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 md:px-6">
+        <div className="flex shrink-0 items-center gap-3">
           <span className="relative grid h-8 w-8 place-items-center" aria-hidden>
-            <span className="absolute inset-0 rounded-full border border-amber/50" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber" />
+            <span className="absolute inset-0 rounded-full border border-foreground/40" />
+            <span className="h-2.5 w-2.5 rounded-full bg-foreground" />
           </span>
           <span className="text-sm font-semibold tracking-[0.18em]">HOOKPULSE</span>
         </div>
-        <span className="rounded-full border border-line px-2.5 py-1 font-mono text-xs text-mist">
+        <span className="shrink-0 whitespace-nowrap rounded-full border border-line px-2.5 py-1 font-mono text-xs text-mist">
           amplify gen 3 auth
         </span>
       </header>
@@ -94,6 +100,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
                     : "Start with pre-configured webhook endpoints isolated to your workspace."}
                 </p>
               </div>
+
+              {!configured ? (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-lg border border-amber/40 bg-amber/10 px-3.5 py-2.5 text-xs leading-5 text-amber"
+                >
+                  Backend not connected. Run{" "}
+                  <code className="font-mono">aws amplifygen3 local run</code> locally or
+                  deploy with Amplify Gen 3 so{" "}
+                  <code className="font-mono">AMPLIFY_BACKEND_URL</code> is injected.
+                </div>
+              ) : null}
 
               <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-line bg-background p-1 text-xs">
                 <button
@@ -123,7 +141,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
               {error ? (
                 <div
                   role="alert"
-                  className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-200"
+                  className="mb-4 rounded-lg border border-heat/40 bg-heat/10 px-3.5 py-2.5 text-sm text-heat"
                 >
                   {error}
                 </div>
@@ -132,7 +150,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
               {notice ? (
                 <div
                   role="status"
-                  className="mb-4 rounded-lg border border-line bg-paper-2 px-3.5 py-2.5 text-sm text-foreground"
+                  className="mb-4 rounded-lg border border-foam/30 bg-foam/10 px-3.5 py-2.5 text-sm text-foam"
                 >
                   {notice}
                 </div>
@@ -206,8 +224,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="w-full rounded-md bg-foreground px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  disabled={submitting || !configured}
+                  className="w-full rounded-md bg-foreground px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitting
                     ? mode === "sign-in"
@@ -224,7 +242,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </main>
 
       <footer className="border-t border-line px-4 py-3 text-xs leading-5 text-mist md:px-6">
-        Backed by AWS Amplify Gen 3. Email and password authentication with per-user Postgres isolation.
+        Backed by AWS Amplify Gen 3. Email and password authentication with per-user
+        Postgres isolation.
       </footer>
     </div>
   );

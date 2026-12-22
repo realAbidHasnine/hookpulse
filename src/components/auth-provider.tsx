@@ -26,6 +26,7 @@ type AuthResult = {
 type AuthContextValue = {
   status: AuthStatus;
   user: AuthUser | null;
+  configured: boolean;
   signIn: (input: { email: string; password: string }) => Promise<AuthResult>;
   signUp: (input: {
     name: string;
@@ -36,6 +37,10 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const BACKEND_CONFIGURED = Boolean(
+  process.env.AMPLIFY_BACKEND_URL && process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
+);
 
 function formatAuthError(error: {
   code?: string;
@@ -92,6 +97,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     async function hydrate() {
+      if (!BACKEND_CONFIGURED) {
+        setUser(null);
+        setStatus("unauthenticated");
+        return;
+      }
       try {
         const backend = getBackendClient();
         const { data, error } = await backend.auth.getSession();
@@ -228,7 +238,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ status, user, signIn, signUp, signOut }}>
+    <AuthContext.Provider
+      value={{
+        status,
+        user,
+        configured: BACKEND_CONFIGURED,
+        signIn,
+        signUp,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
