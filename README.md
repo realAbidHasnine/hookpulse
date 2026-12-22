@@ -115,3 +115,9 @@ npm run build
    ```bash
    aws amplifygen3 deploy --region us-east-1 -e production
    ```
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
